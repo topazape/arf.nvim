@@ -88,6 +88,8 @@ You can edit other lines while R runs. Results follow line insertions and deleti
 
 To run multiple ranges in order without an R parser, use `require("arf").run_ranges(0, { { first = 3, last = 5 }, { first = 9, last = 9 } })`. Lines are 1-based and inclusive. See `:help arf.run_ranges()`.
 
+Pass `{ inline = { border = "none" } }` as the third argument to `run_ranges()` to hide borders for those results only. Any `inline.border` style is supported and persists across redraws.
+
 Visual selections, explicit `:ArfRun` line ranges, and `run_ranges()` track only the specified lines. Extending a pipeline below those lines no longer moves saved output to the end of the extended expression.
 
 ## Inspect objects

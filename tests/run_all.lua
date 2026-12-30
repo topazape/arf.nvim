@@ -39,11 +39,11 @@ vim.notify = function(message)
 	notices[#notices + 1] = message
 end
 vim.api.nvim_buf_set_lines(0, 0, -1, false, { "x <- 1", "print(x)" })
-local function complete(err, elapsed_ms)
+local function complete(err, elapsed_ms, text)
 	local cb = table.remove(callbacks, 1)
 	assert(cb)
 	cb({
-		text = "",
+		text = text or "",
 		elapsed_ms = elapsed_ms,
 		error = err,
 		cleanup = function()
@@ -171,4 +171,30 @@ arf.run_all()
 complete()
 complete()
 assert(#entries == 2, "can run again after interrupt")
+reset()
+arf.setup({ inline = { border = "rounded" } })
+local first = { { first = 1, last = 1 } }
+assert(not pcall(arf.run_ranges, buf, first, { inline = { border = "invalid" } }))
+assert(not pcall(arf.run_ranges, buf, first, { inline = { other = "none" } }))
+assert(#codes == 0, "reject invalid display options before execution")
+local opts = { inline = { border = "none" } }
+arf.run_ranges(buf, first, opts)
+opts.inline.border = "double"
+complete(nil, 15, "plain")
+arf.run_ranges(buf, { { first = 2, last = 2 } })
+complete(nil, 20, "framed")
+local function check_borders()
+	local function lines(entry)
+		return vim.api.nvim_buf_get_extmark_by_id(buf, results.namespace, entry.mark, { details = true })[3].virt_lines
+	end
+	assert(lines(entries[1])[1][1][1] == "plain", "per-run border is captured at submission")
+	assert(lines(entries[2])[1][1][1]:find("^╭"), "other results retain rounded borders")
+	assert(arf.config.inline.border == "rounded")
+end
+check_borders()
+vim.api.nvim_exec_autocmds("VimResized", {})
+vim.wait(30, function()
+	return false
+end)
+check_borders()
 print("run-all tests passed")

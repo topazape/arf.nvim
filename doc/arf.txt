@@ -514,13 +514,16 @@ Commands and custom keymaps can use the same Lua API:
     arf.stop()            -- Terminate the owned session and clear results in all buffers
 <
 
-arf.run_ranges(buf, ranges)                                    *arf.run_ranges()*
+arf.run_ranges(buf, ranges[, opts])                             *arf.run_ranges()*
     Execute ranges in list order in a loaded buffer (0 for the current buffer).
     Each range has 1-based inclusive first and last line numbers. Optional
     code supplies the exact R source to execute instead of those lines. The
     lines still determine where results appear and which edits invalidate them.
     Explicit ranges do not require an R parser. Overlapping ranges replace
     earlier output. Invalid line bounds raise an error before execution.
+    Pass { inline = { border = "none" } } as opts to hide borders for these
+    results only. All inline.border styles are accepted. Each result retains
+    its override across redraws. Omit it to follow the global setting.
 
 R evaluation through run, run_all, run_ranges, inspect, and objects is
 asynchronous. clear does not interrupt running R code. Use stop to terminate
