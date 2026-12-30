@@ -152,8 +152,18 @@ Results appear below the executed range. Editing retains the previous output
 in a dimmed color and removes execution signs. Rerunning replaces the result;
 deleting its entire source range removes it. Other ranges do not update
 automatically: rerun dependent expressions after changing data or variables.
-Editing, clearing, or unloading the source buffer while evaluation is pending
-discards that result and stops subsequent expressions without interrupting R.
+
+Runs use the code and order captured at submission. You can edit other lines
+while R runs. Results follow line insertions and deletions. Editing a running
+range discards its output and stops the sequence without interrupting R.
+Editing or deleting a queued range stops the sequence just before that range.
+Clearing or unloading the buffer discards pending output and stops the sequence.
+Tracking is line-based, so editing a line affects all expressions on it.
+
+For cursor runs and :ArfRunAll, saved output can follow an R expression
+when you extend it. Visual selections, explicit :ArfRun line ranges and
+|arf.run_ranges()| track the specified lines only. Appending a continuation
+below them no longer moves saved output to the end of the longer expression.
 
 All buffers share one R session. Automatically started sessions use :pwd at
 session startup, which can also be triggered by ArfHelp or ArfObjects before
@@ -490,6 +500,7 @@ Commands and custom keymaps can use the same Lua API:
     arf.run()             -- Run the top-level expression containing the cursor
     arf.run(3, 5)         -- Run complete lines 3–5 (1-based, inclusive)
     arf.run_all()         -- Run all top-level expressions in the current buffer in order
+    arf.run_ranges(0, { { first = 3, last = 5 }, { first = 9, last = 9 } })
     arf.clear()           -- Clear current-buffer results, images, and signs; keep R objects
     arf.clear(bufnr)      -- Clear a buffer; 0 means the current buffer
     arf.inspect(fn, opts) -- Call an R function on the object under the cursor; opts.title is optional
@@ -503,8 +514,17 @@ Commands and custom keymaps can use the same Lua API:
     arf.stop()            -- Terminate the owned session and clear results in all buffers
 <
 
-R evaluation through run, run_all, inspect, and objects is asynchronous. clear
-does not interrupt running R code; use stop to terminate the owned session.
+arf.run_ranges(buf, ranges)                                    *arf.run_ranges()*
+    Execute ranges in list order in a loaded buffer (0 for the current buffer).
+    Each range has 1-based inclusive first and last line numbers. Optional
+    code supplies the exact R source to execute instead of those lines. The
+    lines still determine where results appear and which edits invalidate them.
+    Explicit ranges do not require an R parser. Overlapping ranges replace
+    earlier output. Invalid line bounds raise an error before execution.
+
+R evaluation through run, run_all, run_ranges, inspect, and objects is
+asynchronous. clear does not interrupt running R code. Use stop to terminate
+the owned session.
 help is asynchronous and remains available during evaluation.
 
 ==============================================================================

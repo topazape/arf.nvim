@@ -7,7 +7,7 @@ function M.setup(opts)
 	require("arf.highlights").apply(M.config.theme)
 end
 
-for _, name in ipairs({ "run", "run_all", "clear", "output", "copy_plot", "inspect", "objects" }) do
+for _, name in ipairs({ "run", "run_all", "run_ranges", "clear", "output", "copy_plot", "inspect", "objects" }) do
 	M[name] = actions[name]
 end
 
