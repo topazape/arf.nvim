@@ -126,12 +126,13 @@ local function ensure(buf)
 	return state
 end
 
-function M.put(buf, first, last, result, explicit)
+function M.put(buf, first, last, result, explicit, border)
 	local state = ensure(buf)
 	serial = serial + 1
 	local entry = {
 		serial = serial,
 		explicit = explicit,
+		border = border,
 		first = first,
 		last = last,
 		result = result,

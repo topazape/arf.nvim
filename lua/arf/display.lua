@@ -143,7 +143,7 @@ local function frame(lines, width, border)
 	return framed
 end
 
-local function draw_entry(buf, entry, width, images)
+local function draw_entry(buf, entry, width, images, border)
 	local output = require("arf.output")
 	local inline = require("arf.config").get().inline
 	local lines = output.preview(entry.result, inline.max_lines)
@@ -154,10 +154,10 @@ local function draw_entry(buf, entry, width, images)
 		vim.list_extend(lines, images(buf, entry))
 	end
 	if #lines > 0 then
-		if frame_styles[inline.border] then
-			lines = frame(lines, width, inline.border)
+		if frame_styles[border] then
+			lines = frame(lines, width, border)
 		else
-			if inline.border == "line" then
+			if border == "line" then
 				table.insert(lines, 1, { { string.rep("─", width), "ArfSeparator" } })
 			end
 			lines[#lines + 1] = { { "", "ArfOutput" } }
@@ -182,9 +182,13 @@ local function draw()
 	for buf, read_entries in pairs(sources) do
 		if vim.api.nvim_buf_is_loaded(buf) then
 			-- Shared frames must fit the narrowest window; plain separators can clip.
-			local width = text_width(buf, frame_styles[require("arf.config").get().inline.border] ~= nil)
+			local default = require("arf.config").get().inline.border
+			local widths = {}
 			for _, entry in ipairs(read_entries()) do
-				draw_entry(buf, entry, width, images)
+				local border = entry.border or default
+				local framed = frame_styles[border] ~= nil
+				widths[framed] = widths[framed] or text_width(buf, framed)
+				draw_entry(buf, entry, widths[framed], images, border)
 			end
 		end
 	end

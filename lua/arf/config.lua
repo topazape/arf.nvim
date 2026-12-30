@@ -66,6 +66,26 @@ local function symbol(value, path, empty)
 	)
 end
 
+local function validate_border(border)
+	expect(
+		border == "rounded" or border == "single" or border == "double" or border == "line" or border == "none",
+		"inline.border",
+		'"rounded", "single", "double", "line", or "none"'
+	)
+end
+
+function M.range_border(opts)
+	if opts == nil then
+		return
+	end
+	shape(opts, { inline = { border = true } }, "run_ranges")
+	local border = opts.inline and opts.inline.border
+	if border ~= nil then
+		validate_border(border)
+	end
+	return border
+end
+
 local function validate(config)
 	expect(
 		type(config.executable) == "string"
@@ -104,15 +124,7 @@ local function validate(config)
 	for _, key in ipairs({ "max_width", "max_height" }) do
 		positive(config.image.display[key], "image.display." .. key)
 	end
-	expect(
-		config.inline.border == "rounded"
-			or config.inline.border == "single"
-			or config.inline.border == "double"
-			or config.inline.border == "line"
-			or config.inline.border == "none",
-		"inline.border",
-		'"rounded", "single", "double", "line", or "none"'
-	)
+	validate_border(config.inline.border)
 	local tibble = config.output.tibble
 	if tibble.max_rows ~= "inherit" then
 		positive(tibble.max_rows, "output.tibble.max_rows")

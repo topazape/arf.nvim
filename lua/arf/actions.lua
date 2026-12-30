@@ -14,7 +14,7 @@ local function source_validity(buf)
 	end
 end
 
-local function run_ranges(buf, ranges, explicit)
+local function run_ranges(buf, ranges, explicit, border)
 	if #ranges == 0 then
 		return vim.notify("arf: No executable R expressions in the buffer", vim.log.levels.WARN)
 	end
@@ -51,7 +51,7 @@ local function run_ranges(buf, ranges, explicit)
 			result.cleanup()
 			return false
 		end
-		results.put(buf, running.first, running.last, result, explicit)
+		results.put(buf, running.first, running.last, result, explicit, border)
 		if result.error then
 			vim.notify("arf: " .. result.error, vim.log.levels.ERROR)
 			return false
@@ -71,13 +71,13 @@ local function run_ranges(buf, ranges, explicit)
 	end, valid)
 end
 
-function M.run_ranges(buf, ranges)
+function M.run_ranges(buf, ranges, opts)
 	if buf == 0 then
 		buf = vim.api.nvim_get_current_buf()
 	end
 	assert(vim.api.nvim_buf_is_loaded(buf), "arf: expected a loaded buffer")
 	assert(vim.islist(ranges), "arf: expected a list of ranges")
-	return run_ranges(buf, ranges, true)
+	return run_ranges(buf, ranges, true, require("arf.config").range_border(opts))
 end
 
 function M.run(first, last)
