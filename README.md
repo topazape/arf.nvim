@@ -84,6 +84,12 @@ To go further:
 - `<LocalLeader>fy` or `:ArfCopyPlot` copies the latest saved plot.
 - `<LocalLeader>fs` or `:ArfStop` ends the automatically started session and clears its results.
 
+You can edit other lines while R runs. Results follow line insertions and deletions. Editing the running range discards its result and stops the sequence without interrupting R. If you edit a queued range, execution stops just before it.
+
+To run multiple ranges in order without an R parser, use `require("arf").run_ranges(0, { { first = 3, last = 5 }, { first = 9, last = 9 } })`. Lines are 1-based and inclusive. See `:help arf.run_ranges()`.
+
+Visual selections, explicit `:ArfRun` line ranges, and `run_ranges()` track only the specified lines. Extending a pipeline below those lines no longer moves saved output to the end of the extended expression.
+
 ## Inspect objects
 
 Press `<LocalLeader>fl` (`\fl` with the configuration above), or run `:ArfObjects`, to select an object in the current R session, then choose `summary()` or `print()`. The selection interface uses `vim.ui.select()`.

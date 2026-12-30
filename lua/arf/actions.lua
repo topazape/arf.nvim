@@ -14,54 +14,82 @@ local function source_validity(buf)
 	end
 end
 
-local function run_expressions(buf, expressions)
-	if #expressions == 0 then
+local function run_ranges(buf, ranges, explicit)
+	if #ranges == 0 then
 		return vim.notify("arf: No executable R expressions in the buffer", vim.log.levels.WARN)
 	end
 	local results = require("arf.results")
-	local valid = source_validity(buf)
-	local pending_entry
-	local codes = {}
-	for _, expression in ipairs(expressions) do
-		codes[#codes + 1] = expression.code
+	local codes, pending = {}, {}
+	local count = vim.api.nvim_buf_line_count(buf)
+	for i, range in ipairs(ranges) do
+		local first, last = range.first, range.last
+		assert(
+			type(first) == "number"
+				and first % 1 == 0
+				and type(last) == "number"
+				and last % 1 == 0
+				and first >= 1
+				and first <= last
+				and last <= count,
+			"arf: invalid line range " .. i
+		)
+		local code = range.code
+		if code == nil then
+			code = table.concat(vim.api.nvim_buf_get_lines(buf, first - 1, last, true), "\n")
+		end
+		assert(type(code) == "string", "arf: expected R source text for range " .. i)
+		codes[i] = code
+		pending[i] = { first = first - 1, last = last - 1 }
+	end
+
+	local running
+	local function valid()
+		return vim.api.nvim_buf_is_loaded(buf) and (not running or not running.disposed)
 	end
 	evaluate(codes, function(result, index)
 		if not valid() then
 			result.cleanup()
-			results.cancel(buf, pending_entry)
 			return false
 		end
-		local expression = expressions[index]
-		results.put(buf, expression.first - 1, expression.last - 1, result)
+		results.put(buf, running.first, running.last, result, explicit)
 		if result.error then
 			vim.notify("arf: " .. result.error, vim.log.levels.ERROR)
 			return false
 		end
+		if pending[index + 1] and pending[index + 1].changed then
+			vim.notify("arf: Stopped before an edited range", vim.log.levels.WARN)
+			return false
+		end
 	end, function(index)
-		local expression = expressions[index]
-		pending_entry = results.start(buf, expression.first - 1, expression.last - 1)
+		local range = pending[index]
+		running = results.start(buf, range.first, range.last)
+		-- Only the active entry owns the queue, so cancellation drops it too.
+		running.pending = pending
+		running.index = index
 	end, function()
-		results.cancel(buf, pending_entry)
+		results.cancel(buf, running)
 	end, valid)
+end
+
+function M.run_ranges(buf, ranges)
+	if buf == 0 then
+		buf = vim.api.nvim_get_current_buf()
+	end
+	assert(vim.api.nvim_buf_is_loaded(buf), "arf: expected a loaded buffer")
+	assert(vim.islist(ranges), "arf: expected a list of ranges")
+	return run_ranges(buf, ranges, true)
 end
 
 function M.run(first, last)
 	local buf = vim.api.nvim_get_current_buf()
-	local expression, err
-	if first == nil then
-		expression, err = require("arf.expression").current(buf)
-		if not expression then
-			return vim.notify("arf: " .. err, vim.log.levels.WARN)
-		end
-	else
-		last = last or first
-		expression = {
-			first = first,
-			last = last,
-			code = table.concat(vim.api.nvim_buf_get_lines(buf, first - 1, last, false), "\n"),
-		}
+	if first ~= nil then
+		return M.run_ranges(buf, { { first = first, last = last or first } })
 	end
-	run_expressions(buf, { expression })
+	local expression, err = require("arf.expression").current(buf)
+	if not expression then
+		return vim.notify("arf: " .. err, vim.log.levels.WARN)
+	end
+	run_ranges(buf, { expression })
 end
 
 function M.run_all()
@@ -70,7 +98,7 @@ function M.run_all()
 	if not expressions then
 		return vim.notify("arf: " .. err, vim.log.levels.WARN)
 	end
-	run_expressions(buf, expressions)
+	run_ranges(buf, expressions)
 end
 
 function M.copy_plot()

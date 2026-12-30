@@ -9,6 +9,7 @@ function M.generation(buf)
 end
 
 local function dispose(buf, entry)
+	entry.disposed = true
 	require("arf.display").release(entry)
 	require("arf.signs").clear(buf, entry.signs)
 	if vim.api.nvim_buf_is_valid(buf) then
@@ -49,10 +50,11 @@ function M.sync_ranges(buf)
 		return
 	end
 	state.dirty = false
-	local expressions = require("arf.expression").all(buf)
+	local expressions
 	for _, entry in ipairs(state.entries) do
-		if entry.stale then
-			for _, expression in ipairs(expressions or {}) do
+		if entry.stale and not entry.explicit then
+			expressions = expressions or require("arf.expression").all(buf) or {}
+			for _, expression in ipairs(expressions) do
 				if expression.first - 1 == entry.first and expression.last - 1 > entry.last then
 					entry.last = expression.last - 1
 					stale(buf, entry)
@@ -61,6 +63,16 @@ function M.sync_ranges(buf)
 			end
 		end
 	end
+end
+
+-- on_lines uses an exclusive end, while tracked ranges include both endpoints.
+local function shift_or_intersect(range, first, old_last, delta)
+	if old_last <= range.first then
+		range.first = range.first + delta
+		range.last = range.last + delta
+		return false
+	end
+	return first <= range.last
 end
 
 local function ensure(buf)
@@ -79,8 +91,15 @@ local function ensure(buf)
 			state.dirty = true
 			local keep = {}
 			for _, entry in ipairs(state.entries) do
-				local intersects = first <= entry.last and old_last > entry.first
-					or (first == old_last and first > entry.first and first <= entry.last)
+				if entry.pending then
+					for i = entry.index + 1, #entry.pending do
+						local range = entry.pending[i]
+						if shift_or_intersect(range, first, old_last, delta) then
+							range.changed = true
+						end
+					end
+				end
+				local intersects = shift_or_intersect(entry, first, old_last, delta)
 				local deleted = new_last == first and first <= entry.first and old_last > entry.last
 				if intersects and (entry.status == "running" or deleted) then
 					dispose(buf, entry)
@@ -90,9 +109,6 @@ local function ensure(buf)
 						entry.last =
 							math.max(entry.first, entry.last >= old_last and entry.last + delta or new_last - 1)
 						stale(buf, entry)
-					elseif old_last <= entry.first then
-						entry.first = entry.first + delta
-						entry.last = entry.last + delta
 					end
 					keep[#keep + 1] = entry
 				end
@@ -110,11 +126,12 @@ local function ensure(buf)
 	return state
 end
 
-function M.put(buf, first, last, result)
+function M.put(buf, first, last, result, explicit)
 	local state = ensure(buf)
 	serial = serial + 1
 	local entry = {
 		serial = serial,
+		explicit = explicit,
 		first = first,
 		last = last,
 		result = result,

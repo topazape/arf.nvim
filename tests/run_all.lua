@@ -11,7 +11,7 @@ package.loaded["arf.expression"] = {
 	end,
 }
 local callbacks, codes, entries, notices = {}, {}, {}, {}
-local generation, cleaned = 0, 0
+local cleaned = 0
 local widths = {}
 local interrupts = 0
 package.loaded["arf.session"] = {
@@ -33,22 +33,8 @@ package.loaded["arf.executor"] = {
 		return function() end
 	end,
 }
-package.loaded["arf.results"] = {
-	generation = function()
-		return generation
-	end,
-	start = function(_, first)
-		return first
-	end,
-	cancel = function() end,
-	put = function(_, first, _, result)
-		entries[#entries + 1] = { first, result }
-	end,
-	clear = function()
-		generation = generation + 1
-	end,
-	clear_all = function() end,
-}
+local results = require("arf.results")
+local buf = vim.api.nvim_get_current_buf()
 vim.notify = function(message)
 	notices[#notices + 1] = message
 end
@@ -67,8 +53,11 @@ local function complete(err, elapsed_ms)
 	vim.wait(20, function()
 		return false
 	end)
+	entries = results.entries(buf)
 end
 local function reset()
+	arf.clear()
+	cleaned = 0
 	codes, callbacks, entries, notices = {}, {}, {}, {}
 	vim.api.nvim_buf_set_lines(0, 0, -1, false, { "x <- 1", "print(x)" })
 end
@@ -89,10 +78,13 @@ arf.run_all()
 assert(vim.api.nvim_buf_get_changedtick(0) == busy_tick, "busy request does not edit buffer")
 assert(#codes == 1 and #notices == 1, "busy guard")
 complete(nil, 142)
-assert(#codes == 2 and entries[1][1] == 0)
+assert(#codes == 2 and entries[1].first == 0)
 complete(nil, 2430)
-assert(entries[1][2].elapsed_ms == 142 and entries[2][2].elapsed_ms == 2430, "retain separate expression timings")
-assert(#entries == 2 and entries[2][1] == 1)
+assert(
+	entries[1].result.elapsed_ms == 142 and entries[2].result.elapsed_ms == 2430,
+	"retain separate expression timings"
+)
+assert(#entries == 2 and entries[2].first == 1)
 reset()
 arf.run_all()
 complete("failure")
@@ -101,7 +93,46 @@ reset()
 arf.run_all()
 vim.api.nvim_buf_set_lines(0, 1, 2, false, { "print(2)" })
 complete()
-assert(#codes == 1 and #entries == 0 and cleaned == 1, "stop after edit")
+assert(#codes == 1 and #entries == 1 and cleaned == 0, "keep completed output before edited range")
+reset()
+arf.run_all()
+vim.api.nvim_buf_set_lines(buf, 0, 1, false, { "x <- 2" })
+complete()
+assert(#codes == 1 and #entries == 0 and cleaned == 1, "discard edited running range")
+reset()
+arf.run_all()
+vim.api.nvim_buf_set_lines(buf, 0, 0, false, { "# title" })
+vim.api.nvim_buf_set_lines(buf, 2, 2, false, { "# note" })
+complete()
+assert(#codes == 2 and entries[1].first == 1 and entries[2].first == 3, "track both ranges")
+vim.api.nvim_buf_set_lines(buf, 0, 1, false, {})
+vim.api.nvim_buf_set_lines(buf, 0, 1, false, { "x <- 3" })
+complete()
+assert(entries[1].stale and entries[2].first == 2 and entries[2].status == "ok")
+reset()
+vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "title", "a", "b", "text", "c", "d", "e" })
+local ranges = { { first = 2, last = 3 }, { first = 5, last = 5 }, { first = 6, last = 6 }, { first = 7, last = 7 } }
+arf.run_ranges(0, ranges)
+vim.api.nvim_buf_set_lines(buf, 5, 6, false, {})
+vim.api.nvim_buf_set_lines(buf, 3, 4, false, { "new", "text" })
+complete()
+assert(codes[1] == "a\nb" and codes[2] == "c" and entries[2].first == 5)
+complete()
+assert(#codes == 2 and #entries == 2 and ranges[2].first == 5, "stop at deletion without mutating input")
+vim.api.nvim_buf_set_lines(buf, 1, 2, false, { "edited" })
+local all = require("arf.expression").all
+require("arf.expression").all = function()
+	error("explicit ranges must not parse the buffer")
+end
+results.sync_ranges(buf)
+require("arf.expression").all = all
+reset()
+assert(not pcall(arf.run_ranges, buf, { { first = 1, last = 1 }, { first = 2, last = 3 } }))
+assert(#codes == 0, "validate all ranges before submission")
+arf.run_ranges(buf, { { first = 1, last = 1, code = "x" }, { first = 1, last = 1, code = "y" } })
+complete()
+complete()
+assert(codes[1] == "x" and codes[2] == "y", "preserve exact code for expressions sharing one line")
 reset()
 arf.run_all()
 arf.clear()
