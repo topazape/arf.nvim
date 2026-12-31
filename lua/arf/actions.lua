@@ -1,6 +1,9 @@
 local M = {}
-local function evaluate(codes, result, start, discard, valid)
-	return require("arf.execution").run(codes, { result = result, start = start, discard = discard, valid = valid })
+local function evaluate(codes, result, start, discard, valid, before_eval)
+	return require("arf.execution").run(
+		codes,
+		{ result = result, start = start, discard = discard, valid = valid, before_eval = before_eval }
+	)
 end
 
 local function source_validity(buf)
@@ -14,9 +17,10 @@ local function source_validity(buf)
 	end
 end
 
-local function run_ranges(buf, ranges, explicit, border)
+local function run_ranges(buf, ranges, explicit, border, validate)
 	if #ranges == 0 then
-		return vim.notify("arf: No executable R expressions in the buffer", vim.log.levels.WARN)
+		vim.notify("arf: No executable R expressions in the buffer", vim.log.levels.WARN)
+		return false
 	end
 	local results = require("arf.results")
 	local codes, pending = {}, {}
@@ -46,7 +50,14 @@ local function run_ranges(buf, ranges, explicit, border)
 	local function valid()
 		return vim.api.nvim_buf_is_loaded(buf) and (not running or not running.disposed)
 	end
-	evaluate(codes, function(result, index)
+	local function before_eval(index)
+		if validate(buf, index, running.first + 1, running.last + 1) ~= true then
+			vim.notify("arf: Stopped before an invalid range", vim.log.levels.WARN)
+			return false
+		end
+		return true
+	end
+	return evaluate(codes, function(result, index)
 		if not valid() then
 			result.cleanup()
 			return false
@@ -68,7 +79,7 @@ local function run_ranges(buf, ranges, explicit, border)
 		running.index = index
 	end, function()
 		results.cancel(buf, running)
-	end, valid)
+	end, valid, validate and before_eval)
 end
 
 function M.run_ranges(buf, ranges, opts)
@@ -77,7 +88,7 @@ function M.run_ranges(buf, ranges, opts)
 	end
 	assert(vim.api.nvim_buf_is_loaded(buf), "arf: expected a loaded buffer")
 	assert(vim.islist(ranges), "arf: expected a list of ranges")
-	return run_ranges(buf, ranges, true, require("arf.config").range_border(opts))
+	return run_ranges(buf, ranges, true, require("arf.config").range_border(opts), opts and opts.validate)
 end
 
 function M.run(first, last)

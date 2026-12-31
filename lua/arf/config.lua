@@ -78,7 +78,10 @@ function M.range_border(opts)
 	if opts == nil then
 		return
 	end
-	shape(opts, { inline = { border = true } }, "run_ranges")
+	shape(opts, { inline = { border = true }, validate = true }, "run_ranges")
+	if opts.validate ~= nil then
+		expect(type(opts.validate) == "function", "run_ranges.validate", "a function")
+	end
 	local border = opts.inline and opts.inline.border
 	if border ~= nil then
 		validate_border(border)

@@ -1,6 +1,6 @@
 local config = require("arf.config")
 local actions = require("arf.actions")
-local M = { config = config.get() }
+local M = { config = config.get(), supports_range_validation = true }
 
 function M.setup(opts)
 	M.config = config.setup(opts)

@@ -19,6 +19,7 @@ local function finish(request, discard)
 		return
 	end
 	active = nil
+	request.discarded = discard
 	if discard and request.handlers.discard then
 		local ok, err = pcall(request.handlers.discard)
 		if not ok then
@@ -56,7 +57,8 @@ end
 
 local function submit(tasks, handlers)
 	if active then
-		return notify("R is running", vim.log.levels.WARN)
+		notify("R is running", vim.log.levels.WARN)
+		return false
 	end
 	assert(#tasks > 0, "arf: request requires at least one task")
 	local request = { options = options(), handlers = handlers, index = 1 }
@@ -119,7 +121,11 @@ local function submit(tasks, handlers)
 				if active ~= request then
 					return false
 				end
-				if request.stop_requested or not valid() then
+				if
+					request.stop_requested
+					or not valid()
+					or (handlers.before_eval and not handlers.before_eval(request.index))
+				then
 					finish(request, true)
 					return false
 				end
@@ -153,6 +159,7 @@ local function submit(tasks, handlers)
 	if not ok then
 		fail(request, err)
 	end
+	return ok and not request.discarded
 end
 
 -- A session-bound task need not produce code output or own capture files.

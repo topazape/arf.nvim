@@ -26,7 +26,10 @@ package.loaded["arf.executor"] = {
 		interrupts = interrupts + 1
 		cb(true)
 	end,
-	eval = function(code, config, cb)
+	eval = function(code, config, cb, _, before_eval)
+		if before_eval and not before_eval() then
+			return
+		end
 		widths[#widths + 1] = config.output.tibble.width
 		codes[#codes + 1] = code
 		callbacks[#callbacks + 1] = cb
@@ -197,4 +200,29 @@ vim.wait(30, function()
 	return false
 end)
 check_borders()
+reset()
+assert(arf.supports_range_validation)
+assert(arf.run_ranges(buf, {}) == false)
+assert(not pcall(arf.run_ranges, buf, first, { validate = false }))
+assert(arf.run_ranges(buf, first, {
+	validate = function()
+		return false
+	end,
+}) == false)
+assert(#codes == 0 and #results.entries(buf) == 0)
+local seen = {}
+local queue = { { first = 1, last = 1 }, { first = 2, last = 2 }, { first = 1, last = 1 } }
+assert(arf.run_ranges(buf, queue, {
+	validate = function(source, index, start, last)
+		seen[index] = { source, start, last }
+		return index == 1
+	end,
+}) == true)
+assert(arf.run_ranges(buf, first) == false, "busy submission")
+vim.api.nvim_buf_set_lines(buf, 0, 0, false, { "title" })
+complete()
+assert(vim.deep_equal(seen, { { buf, 1, 1 }, { buf, 3, 3 } }))
+assert(#codes == 1 and #entries == 1 and entries[1].status == "ok")
+assert(arf.run_ranges(buf, first) == true, "validation failure releases the queue")
+complete()
 print("run-all tests passed")
