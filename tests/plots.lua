@@ -4,7 +4,12 @@ require("arf").setup({ inline = { border = "rounded" } })
 local buf = vim.api.nvim_get_current_buf()
 vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "plot(model)", "next" })
 local created, closed, callbacks, positions = {}, {}, {}, {}
+local prepared = {}
 package.loaded["arf.snacks"] = {
+	prepare = function(path, dpi)
+		assert(not prepared[path] and dpi == 216, "prepare each plot once at its render DPI")
+		prepared[path] = dpi
+	end,
 	update = function(image, _, row)
 		positions[image.path] = row
 	end,
@@ -15,6 +20,7 @@ package.loaded["arf.snacks"] = {
 		return true
 	end,
 	new = function(_, _, path, on_grid)
+		assert(prepared[path] or path == "last.png", "prepare plots before placement")
 		created[#created + 1] = path
 		callbacks[path] = on_grid
 		on_grid({ { { path, "Normal" } } })
@@ -34,6 +40,7 @@ local cleaned = 0
 local entry = results.put(buf, 0, 0, {
 	text = "output",
 	paths = { "one.png", "two.png", "three.png", "four.png" },
+	plot_dpi = 216,
 	cleanup = function()
 		cleaned = cleaned + 1
 	end,

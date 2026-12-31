@@ -13,6 +13,19 @@ function M.available()
 	return true
 end
 
+-- Supply the PNG resolution known to the producer before Snacks places it.
+function M.prepare(path, dpi)
+	assert(type(dpi) == "number" and dpi > 0 and dpi % 1 == 0, "arf.image: dpi must be a positive integer")
+	local image = require("snacks").image
+	local info = image.convert.convert({ src = path }):tmpfile("png.info")
+	if vim.fn.getfsize(info) > 0 then
+		return
+	end
+	local size = image.util.dim(path)
+	local metadata = ("PNG %dx%d %dx%d"):format(size.width, size.height, dpi, dpi)
+	vim.fn.writefile({ metadata }, info)
+end
+
 function M.new(buf, row, path, on_grid, size)
 	size = size or require("arf.config").get().image.display
 	return require("snacks").image.placement.new(buf, path, {

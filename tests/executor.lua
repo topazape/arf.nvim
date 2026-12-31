@@ -67,7 +67,9 @@ local function finish(code, stdout, stderr)
 		return drained
 	end))
 end
+config.image.render.dpi = 216
 start()
+config.image.render.dpi = 180
 assert(not failure, failure)
 check(options.stdin:find(".arf_tibble_rows <- NULL", 1, true), "inherit rows preserves R options")
 check(options.stdin:find(".arf_tibble_width <- NULL", 1, true), "inherit width preserves R options")
@@ -85,6 +87,7 @@ vim.fn.writefile({}, dir .. "/truncated")
 now = now + 135000000
 finish(0, vim.json.encode({ stdout = "abc", stderr = "def", status = "error", error = "日本" }))
 check(result.elapsed_ms == 142, "R errors retain elapsed time including result processing")
+check(result.plot_dpi == 216, "plots retain the resolution used when rendering started")
 check(result.text == "abcdef" and result.error == "" and result.truncated, "decode and limit combined output and error")
 check(
 	vim.deep_equal(result.paths, { dir .. "/plot-000000001.png", dir .. "/plot-000000002.png" }),
@@ -137,6 +140,7 @@ check(result == nil and failure == nil, "late completion after cancel does not r
 start()
 finish(0, '{"status":"ok","stdout":false,"stderr":12,"error":false}')
 check(result.elapsed_ms == 7, "independent evaluation starts a fresh clock, including empty output")
+check(result.plot_dpi == nil, "text-only results do not need plot metadata")
 check(result.text == "" and result.error == nil, "ignore non-string response fields")
 result.cleanup()
 for _, status in ipairs({ "ok", "error", "interrupted", "unknown" }) do

@@ -15,6 +15,7 @@ local function eval(source, config, callback, on_timeout)
 		cleanup()
 		return callback(nil, tostring(code))
 	end
+	local plot_dpi = config.image.render.dpi
 	local args = { config.executable, "ipc", "eval", "--visible", "--timeout", tostring(config.eval_timeout_ms) }
 	if config.pid then
 		vim.list_extend(args, { "--pid", tostring(config.pid) })
@@ -125,6 +126,7 @@ local function eval(source, config, callback, on_timeout)
 					chunks = chunks,
 					truncated = vim.uv.fs_stat(dir .. "/truncated") ~= nil,
 					paths = files,
+					plot_dpi = #files > 0 and plot_dpi or nil,
 					status = status,
 					error = err,
 					cleanup = cleanup,

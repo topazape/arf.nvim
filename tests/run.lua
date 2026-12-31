@@ -16,6 +16,7 @@ local suites = {
 	"r_code",
 	"expression",
 	"display",
+	"image",
 	"plots",
 	"config",
 	"documentation",

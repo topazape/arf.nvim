@@ -391,9 +391,10 @@ image.render.width_px / image.render.height_px / image.render.dpi set PNG
 dimensions in pixels and resolution in dpi. The window also constrains display
 size.
 
-PNG settings take effect on re-evaluation. Increasing pixels and DPI
-proportionally may improve sharpness while preserving displayed text and line
-sizes.
+Each plot keeps its render DPI (180 by default). Snacks uses it to size
+the image on screen. PNG settings take effect on re-evaluation.
+Increasing pixels and DPI proportionally may improve sharpness while
+preserving displayed text and line sizes.
 
 OUTPUT AND FLOATS                                       *arf-output-settings*
 
@@ -516,6 +517,11 @@ Commands and custom keymaps can use the same Lua API:
 arf.image                                                      *arf.image*
     Place an inline image without creating an R result. Check
     arf.image.available() for terminal support (boolean, optional reason).
+    For a local PNG with a known resolution, call arf.image.prepare(path, dpi)
+    before placement. Pass the positive integer DPI used to render the PNG.
+    This fills a missing or empty Snacks metadata cache entry. Existing
+    entries are reused. R plots do this automatically.
+
     arf.image.new(buf, row, path, on_grid[, size]) returns a placement.
     Pass a buffer number, zero-based row and local image path. The callback
     receives virtual lines for your extmark, including on resize. Optional
