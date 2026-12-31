@@ -32,9 +32,8 @@ REQUIREMENTS                                               *arf-requirements*
 - An R Tree-sitter parser for automatic expression selection and ArfRunAll.
   Install r with your parser manager. Visual selections and explicit line
   ranges work without a parser.
-- Inline plots: snacks.nvim with image enabled, ImageMagick (magick or
-  identify), and a terminal supporting Snacks inline images, such as Ghostty
-  or Kitty.
+- Inline plots require snacks.nvim with image enabled and a terminal that
+  supports inline images, such as Ghostty or Kitty.
 - Copying plots: osascript on macOS, wl-copy (Wayland) or xclip (X11) on
   Linux, or PowerShell on Windows.
 
@@ -696,8 +695,10 @@ LIMITATIONS                                                 *arf-limitations*
 TROUBLESHOOTING                                           *arf-troubleshooting*
 
 No image appears ~
-    Run :checkhealth snacks. :echo executable('magick') or
-    :echo executable('identify') should return 1. Check |arf-requirements|.
+    Check that image is enabled in snacks.nvim. Run
+    :lua print(require("arf").image.available())
+    to check terminal support. If it returns false, it also prints the
+    reason. See |arf-requirements|.
 
 An expression will not run ~
     Check the R Tree-sitter parser and buffer syntax. Visual selections and
