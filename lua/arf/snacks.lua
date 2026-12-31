@@ -13,16 +13,16 @@ function M.available()
 	return true
 end
 
-function M.new(buf, row, path, on_grid)
-	local config = require("arf.config").get()
+function M.new(buf, row, path, on_grid, size)
+	size = size or require("arf.config").get().image.display
 	return require("snacks").image.placement.new(buf, path, {
 		pos = { row + 1, 0 },
 		range = { row + 1, 0, row + 1, 0 },
 		inline = true,
 		conceal = false,
 		auto_resize = true,
-		max_width = config.image.display.max_width,
-		max_height = config.image.display.max_height,
+		max_width = size.max_width,
+		max_height = size.max_height,
 		on_update = function(placement)
 			-- Snacks builds the Kitty placeholder grid. Move that grid into our
 			-- single output extmark so text and image have an unambiguous order.

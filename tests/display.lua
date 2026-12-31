@@ -15,7 +15,7 @@ end
 package.preload.snacks = function()
 	error("unavailable in this test")
 end
-local backend = require("arf.snacks")
+local backend = require("arf").image
 check(backend.available() == false, "missing Snacks is reported")
 local results = require("arf.results")
 local display = require("arf.display")
@@ -87,6 +87,11 @@ package.loaded.snacks.image.terminal.env = function()
 	return { supported = true, placeholders = true }
 end
 check(backend.available(), "compatible terminal is accepted")
+local custom = backend.new(buf, 0, "unused.png", function() end, { max_width = 40, max_height = 12 })
+check(opts.pos[1] == 1 and opts.max_width == 40 and opts.max_height == 12, "per-image size and row")
+backend.close(custom)
+check(closed == 1, "release custom placement")
+created, closed = 0, 0
 display.refresh()
 display.refresh()
 drain()
