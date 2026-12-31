@@ -226,10 +226,6 @@ require("arf").setup({
 
 全設定・コマンド・独自のオブジェクト検査・困ったときの対処は、[ヘルプ](doc/arf.txt)（`:help arf`）を参照してください。全設定の既定値は `:help arf-configuration` にあります。
 
-## このプロジェクトについて
-
-自分の R 作業のために、AI と vibe coding で作りました。小さく保つ方針です。必要に応じて fork して育ててください。
-
 ## ライセンス
 
 [MIT ライセンス](LICENSE) © 2026 topazape.
