@@ -26,7 +26,7 @@
 
 - **Neovim 0.12+**、**R**、PATH に通した **[arf](https://github.com/eitsupi/arf) 0.7.1 以降**。
 - 式の自動選択・バッファ全体の実行には **R の Tree-sitter パーサー**。
-- インライン画像には `image` を有効にした **[Snacks](https://github.com/folke/snacks.nvim)**、**ImageMagick**、**Ghostty** や **Kitty** などの対応ターミナル。
+- プロットをインライン表示するには、**[Snacks](https://github.com/folke/snacks.nvim)** の `image` を有効にし、**Ghostty** や **Kitty** などの対応ターミナルを使います。
 - プロットのコピーには、macOS では **osascript**、Linux では **wl-copy**（Wayland）または **xclip**（X11）、Windows では **PowerShell**。
 
 ## インストール

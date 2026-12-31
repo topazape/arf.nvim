@@ -26,7 +26,7 @@ Powered by [arf](https://github.com/eitsupi/arf).
 
 - **Neovim 0.12+**, **R**, and **[arf](https://github.com/eitsupi/arf) 0.7.1+** on your PATH.
 - **R Tree-sitter parser** for expression selection and running the whole buffer.
-- For inline plots: **[Snacks](https://github.com/folke/snacks.nvim)** with `image` enabled, **ImageMagick**, and a compatible terminal such as **Ghostty** or **Kitty**.
+- For inline plots, enable `image` in **[Snacks](https://github.com/folke/snacks.nvim)** and use a compatible terminal such as **Ghostty** or **Kitty**.
 - For copying plots: **osascript** on macOS, **wl-copy** (Wayland) or **xclip** (X11) on Linux, or **PowerShell** on Windows.
 
 ## Installation

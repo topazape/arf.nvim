@@ -49,6 +49,19 @@ local function set_lines(buf, entry, lines)
 	})
 end
 
+local function place_plot(backend, buf, entry, path, plot)
+	if entry.result.plot_dpi then
+		backend.prepare(path, entry.result.plot_dpi)
+	end
+	return backend.new(buf, entry.last, path, function(grid)
+		if plot.released then
+			return
+		end
+		plot.grid = grid
+		M.refresh()
+	end)
+end
+
 local function image_lines(backend, buf, entry)
 	local lines = {}
 	views[entry] = views[entry] or {}
@@ -56,13 +69,7 @@ local function image_lines(backend, buf, entry)
 		local plot = views[entry][index] or {}
 		views[entry][index] = plot
 		if not plot.image then
-			local ok, image = pcall(backend.new, buf, entry.last, path, function(grid)
-				if plot.released then
-					return
-				end
-				plot.grid = grid
-				M.refresh()
-			end)
+			local ok, image = pcall(place_plot, backend, buf, entry, path, plot)
 			if ok then
 				plot.image = image
 			else
