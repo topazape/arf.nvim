@@ -514,6 +514,17 @@ Commands and custom keymaps can use the same Lua API:
     arf.stop()            -- Terminate the owned session and clear results in all buffers
 <
 
+arf.image                                                      *arf.image*
+    Place an inline image without creating an R result. Check
+    arf.image.available() for terminal support (boolean, optional reason).
+    arf.image.new(buf, row, path, on_grid[, size]) returns a placement.
+    Pass a buffer number, zero-based row and local image path. The callback
+    receives virtual lines for your extmark, including on resize. Optional
+    size = { max_width = 80, max_height = 24 } sets limits in screen cells
+    for this placement only. Omit size to use image.display.
+    Use arf.image.update(placement, buf, row) after moving an image and
+    arf.image.close(placement) to release it. Remove your own extmark too.
+
 arf.run_ranges(buf, ranges[, opts])                             *arf.run_ranges()*
     Execute ranges in list order in a loaded buffer (0 for the current buffer).
     Each range has 1-based inclusive first and last line numbers. Optional
