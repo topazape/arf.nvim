@@ -226,10 +226,6 @@ require("arf").setup({
 
 See [the help](doc/arf.txt) (`:help arf`) for all settings, commands, custom inspection, and troubleshooting. Full defaults: `:help arf-configuration`.
 
-## Project philosophy
-
-Built with AI-assisted “vibe coding” for my own R workflow. I’m keeping the scope small; feel free to fork it for your own needs.
-
 ## License
 
 [MIT](LICENSE) © 2026 topazape.
