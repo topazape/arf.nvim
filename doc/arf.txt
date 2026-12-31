@@ -525,6 +525,15 @@ arf.run_ranges(buf, ranges[, opts])                             *arf.run_ranges(
     results only. All inline.border styles are accepted. Each result retains
     its override across redraws. Omit it to follow the global setting.
 
+    Returns true on submission, false for an empty list, a busy session or
+    synchronous rejection. Acceptance does not guarantee evaluation success.
+
+    Set opts.validate to a read-only function(buf, index, first, last).
+    Immediately before sending each range, it must return true to proceed.
+    The buffer is resolved, index is 1-based, and the inclusive line numbers
+    reflect edits before the range. A rejection or error stops the remaining
+    queue. Check arf.supports_range_validation for this API.
+
 R evaluation through run, run_all, run_ranges, inspect, and objects is
 asynchronous. clear does not interrupt running R code. Use stop to terminate
 the owned session.

@@ -90,6 +90,8 @@ To run multiple ranges in order without an R parser, use `require("arf").run_ran
 
 Pass `{ inline = { border = "none" } }` as the third argument to `run_ranges()` to hide borders for those results only. Any `inline.border` style is supported and persists across redraws.
 
+`run_ranges()` returns true on acceptance. Set `opts.validate(buf, index, first, last)` to check tracked positions before each send. Return true to continue. See `:help arf.run_ranges()`.
+
 Visual selections, explicit `:ArfRun` line ranges, and `run_ranges()` track only the specified lines. Extending a pipeline below those lines no longer moves saved output to the end of the extended expression.
 
 ## Inspect objects

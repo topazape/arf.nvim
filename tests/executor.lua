@@ -34,6 +34,18 @@ vim.system = function(argv, opts, callback)
 		end,
 	}
 end
+executor.eval(
+	"never sent",
+	config,
+	function()
+		error("rejection must not deliver output")
+	end,
+	nil,
+	function()
+		return false
+	end
+)
+check(not pending, "before_eval rejects before spawning IPC")
 local timeout_id
 local function start()
 	result, failure, killed, timeout_id = nil, nil, nil, nil
@@ -45,9 +57,15 @@ local function start()
 end
 local function finish(code, stdout, stderr)
 	pending({ code = code, stdout = stdout or "", stderr = stderr or "" })
-	vim.wait(10, function()
-		return false
+	-- Neovim 0.13 uses the mocked hrtime for vim.wait deadlines.
+	-- Drain the scheduled completion without waiting for that clock to advance.
+	local drained = false
+	vim.schedule(function()
+		drained = true
 	end)
+	assert(vim.wait(1000, function()
+		return drained
+	end))
 end
 start()
 assert(not failure, failure)
@@ -128,6 +146,7 @@ for _, status in ipairs({ "ok", "error", "interrupted", "unknown" }) do
 	check((result.error == nil) == (status == "ok"), "only ok succeeds: " .. status)
 	result.cleanup()
 end
+vim.uv.hrtime = original_hrtime
 -- A response timeout does not end R execution or release its files.
 vim.uv.kill = function(pid, signal)
 	check(pid == 42 and signal == 0, "probe the target session without signaling it")
@@ -211,6 +230,5 @@ check(
 	"spawn exception releases captures"
 )
 vim.system = original
-vim.uv.hrtime = original_hrtime
 require("arf.output").limit = original_limit
 print("executor tests passed (" .. checks .. " checks)")
